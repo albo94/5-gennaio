@@ -4,12 +4,15 @@ addEventListener('install',()=>skipWaiting());
 addEventListener('activate',e=>e.waitUntil(clients.claim()));
 addEventListener('fetch',e=>{
   const r=e.request; if(r.method!=='GET')return;
-  if(r.mode==='navigate')e.respondWith(pagina(r));
-  else if(new URL(r.url).hostname.startsWith('fonts.'))e.respondWith(caches.match(r).then(async c=>{
+  const u=new URL(r.url), qui=new URL('./',location.href);
+  if(r.mode==='navigate'){if(u.origin===qui.origin&&[qui.pathname,qui.pathname+'index.html'].includes(u.pathname))e.respondWith(pagina())}
+  else if(u.hostname.startsWith('fonts.'))e.respondWith(caches.match(r).then(async c=>{
     if(c)return c; const x=await fetch(r), y=x.clone(); e.waitUntil(caches.open(NOME).then(d=>d.put(r,y))); return x}));
 });
-async function pagina(r){                       // rete se risponde entro 3 secondi, altrimenti la copia salvata
-  const d=await caches.open(NOME);
-  try{const x=await Promise.race([fetch(r),new Promise((_,no)=>setTimeout(no,3000))]); if(x.ok)await d.put('./',x.clone()); return x}
-  catch{return await d.match('./')||Response.error()}
+// Chiede sempre se c'è una versione nuova; se la rete non risponde entro 3 secondi usa la copia salvata.
+// La copia la cambia la pagina stessa (TUTTO in sito.html), solo quando ha già scaricato tutti i pezzi nuovi.
+async function pagina(){
+  const salvata=await (await caches.open(NOME)).match('./');
+  try{const x=await Promise.race([fetch('./',{cache:'no-cache'}),new Promise((_,no)=>{if(salvata)setTimeout(no,3000)})]); if(x.ok||!salvata)return x}catch{}
+  return salvata||Response.error();
 }
