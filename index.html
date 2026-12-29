@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<title>C'è un pacco per te</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#a80f3a">
+<meta property="og:title" content="C'è un pacco per te">
+<meta property="og:description" content="Tre indizi, tre nastri. Poi si apre.">
+<meta property="og:image" content="https://albo94.github.io/5-gennaio/anteprima.jpg">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='4' y='13' width='24' height='17' rx='2' fill='%23ff9cb2'/%3E%3Crect x='2' y='9' width='28' height='7' rx='2' fill='%23ffd8df'/%3E%3Crect x='13' y='9' width='6' height='21' fill='%2325aeb8'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600&family=Grandstander:wght@700&display=swap">
+<style>
+html,body{height:100%;margin:0;background:#a80f3a}
+#avvio{height:100%;box-sizing:border-box;padding:28px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;color:#fff;font:600 19px/1.4 Figtree,system-ui,sans-serif;text-align:center}
+#quanto{width:200px;height:6px;border-radius:3px;background:#ffffff40;overflow:hidden}
+#quanto i{display:block;height:100%;width:100%;background:#5fe3e6;transform:scaleX(.04);transform-origin:0 0;transition:transform .3s}
+</style>
+</head>
+<body>
+<div id="avvio"><p id="dice">Sto preparando il pacco…</p><div id="quanto"><i></i></div></div>
+<script>
+(async()=>{
+const PEZZI={"casa": "casa.4e92b788b5.bin", "1": "1.cb7fffd95f.bin", "2": "2.ec9e28ad8d.bin", "3": "3.c641ec1ad6.bin", "resto": "resto.026517d546.bin", "app": "app.d9794f7bc7.bin"}, NOME='pacco22', dice=t=>{document.getElementById('dice').textContent=t;document.getElementById('quanto').remove()};
+let [chiave,modo]=location.hash.slice(1).split('-');
+try{if(chiave)localStorage.setItem('chiave22',chiave);else chiave=localStorage.getItem('chiave22')}catch{}
+if(!chiave)return dice('Questo link non è completo. Apri quello che hai ricevuto nel messaggio.');
+self.PROVA=modo==='prova';
+const cassetto=async()=>{try{return await caches.open(NOME)}catch{return null}};
+const k=await crypto.subtle.importKey('raw',await crypto.subtle.digest('SHA-256',new TextEncoder().encode(chiave)),'AES-GCM',false,['decrypt']);
+// ogni pezzo si prende prima dalla memoria del telefono, poi dalla rete
+self.PRENDI=async n=>{
+  const c=await cassetto(); let r=await c?.match(PEZZI[n]);
+  if(!r){r=await fetch(PEZZI[n]);if(!r.ok)throw Error(n+' '+r.status);c?.put(PEZZI[n],r.clone()).catch(()=>{})}
+  const b=new Uint8Array(await r.arrayBuffer());
+  return new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:b.subarray(0,12)},k,b.subarray(12)));
+};
+self.CONSERVA=async n=>{const c=await cassetto();if(c&&!await c.match(PEZZI[n]))await c.add(PEZZI[n])};
+let app;
+try{app=JSON.parse(new TextDecoder().decode(await self.PRENDI('app')));document.querySelector('#quanto i').style.transform='scaleX(.6)'}
+catch(e){return dice(e.name==='OperationError'?'Questo link non è completo. Apri quello che hai ricevuto nel messaggio.':'Serve la rete per aprire il pacco la prima volta. Controlla la connessione e ricarica la pagina.')}
+document.querySelector('style').textContent=app.css; document.body.innerHTML=app.html;
+const s=document.createElement('script'); s.textContent=app.js; document.body.append(s);
+// perché funzioni anche senza rete: la pagina e i pezzi restano sul telefono, quelli vecchi si tolgono
+try{
+  await navigator.serviceWorker?.register('sw.js'); navigator.storage?.persist?.();
+  const c=await cassetto(), buoni=Object.values(PEZZI);
+  if(c){await c.add('./');for(const r of await c.keys()){const n=r.url.split('/').pop();if(n.endsWith('.bin')&&!buoni.includes(n))c.delete(r)}}
+  const stile=document.querySelector('link[rel=stylesheet]').href, r=await fetch(stile), t=await r.clone().text(); await c?.put(stile,r);
+  for(const x of t.matchAll(/\/\* latin \*\/[^}]+url\(([^)]+)\)/g))if(!await c?.match(x[1]))await c?.add(x[1]);
+}catch{}
+})();
+</script>
+</body>
+</html>
