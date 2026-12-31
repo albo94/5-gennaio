@@ -22,7 +22,7 @@ html,body{height:100%;margin:0;background:#a80f3a}
 <div id="avvio"><p id="dice">Sto preparando il pacco…</p><div id="quanto"><i></i></div></div>
 <script>
 (async()=>{
-const PEZZI={"casa": "casa.4e92b788b5.bin", "1": "1.8f5f228efd.bin", "2": "2.4fa1399096.bin", "3": "3.a3fa276f8c.bin", "resto": "resto.138527936b.bin", "app": "app.8f08207e7a.bin"}, NOME='pacco22', dice=t=>{document.getElementById('dice').textContent=t;document.getElementById('quanto').remove()};
+const PEZZI={"casa": "casa.4e92b788b5.bin", "1": "1.3d2fcdbf20.bin", "2": "2.4fa1399096.bin", "3": "3.a3fa276f8c.bin", "resto": "resto.e5fde809a5.bin", "app": "app.6b79864cd1.bin"}, NOME='pacco22', dice=t=>{document.getElementById('dice').textContent=t;document.getElementById('quanto').remove()};
 let [chiave,modo]=location.hash.slice(1).split('-');
 try{if(chiave)localStorage.setItem('chiave22',chiave);else chiave=localStorage.getItem('chiave22')}catch{}
 if(!chiave)return dice('Questo link non è completo. Apri quello che hai ricevuto nel messaggio.');
